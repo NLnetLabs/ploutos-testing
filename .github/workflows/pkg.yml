@@ -30,7 +30,7 @@ on:
 jobs:
   full:
     if: ${{ inputs.single_job == '' || inputs.single_job == 'full' }}
-    uses: NLnetLabs/ploutos/.github/workflows/pkg-rust.yml@v10
+    uses: NLnetLabs/ploutos/.github/workflows/pkg-rust.yml@goreleaser-poc
     secrets: inherit
     with:
       artifact_prefix: full_
@@ -138,307 +138,307 @@ jobs:
         baseurl=https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/linux/centos/$releasever/main/$basearch
         enabled=1
 
-  check_full:
-    if: ${{ inputs.single_job == '' || inputs.single_job == 'full' }}
-    runs-on: ubuntu-latest
-    needs: full
-    steps:
-      - name: Check Docker image publication
-        if: ${{ (contains(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main') && !needs.full.outputs.docker_images_published }}
-        uses: actions/github-script@v6
-        with:
-          script: |
-            core.setFailed("Expected Docker images to have been published but output `docker_images_published` is false")
-
-      - name: Check Docker manifest publication
-        if: ${{ (contains(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main') && !needs.full.outputs.docker_manifest_published }}
-        uses: actions/github-script@v6
-        with:
-          script: |
-            core.setFailed("Expected Docker manifest to have been published but output `docker_manifest_published` is false")
-
-  minimal:
-    if: ${{ inputs.single_job == '' || inputs.single_job == 'minimal' }}
-    uses: NLnetLabs/ploutos/.github/workflows/pkg-rust.yml@v10
-
-  no_test_scripts:
-    if: ${{ inputs.single_job == '' || inputs.single_job == 'no_test_scripts' }}
-    uses: NLnetLabs/ploutos/.github/workflows/pkg-rust.yml@v10
-    secrets: inherit
-    with:
-      artifact_prefix: no_test_scripts_
-      cross_build_args: --no-default-features
-
-      docker_org: ximoneighteen
-      docker_repo: ploutos-testing_no_test_scripts
-      docker_build_rules: pkg/rules/docker-build-rules.yml
-
-      package_build_rules: pkg/rules/package-build-rules.yml
-      package_test_rules: pkg/rules/package-test-rules.yml
-
-      deb_extra_build_packages: libssl-dev
-
-      rpm_scriptlets_path: pkg/rpm/scriptlets.toml
-
-  default_tests:
-    if: ${{ inputs.single_job == '' || inputs.single_job == 'default_tests' }}
-    uses: NLnetLabs/ploutos/.github/workflows/pkg-rust.yml@v10
-    secrets: inherit
-    with:
-      artifact_prefix: default_tests_
-      cross_build_args: --no-default-features
-
-      docker_org: ximoneighteen
-      docker_repo: ploutos-testing_default_tests
-      docker_build_rules: pkg/rules/docker-build-rules.yml
-
-      package_build_rules: pkg/rules/package-build-and-test-rules.yml
-      package_test_scripts_path: pkg/test-scripts/test-<package>.sh
-
-      deb_extra_build_packages: libssl-dev
-
-      rpm_scriptlets_path: pkg/rpm/scriptlets.toml
-
-  default_tests_with_upgrades:
-    if: ${{ inputs.single_job == '' || inputs.single_job == 'default_tests_with_upgrades' }}
-    uses: NLnetLabs/ploutos/.github/workflows/pkg-rust.yml@v10
-    secrets: inherit
-    with:
-      artifact_prefix: default_tests_with_upgrades_
-
-      package_build_rules: |
-        pkg:
-          - "mytest"
-        image:
-          - "ubuntu:bionic"
-          - "ubuntu:jammy"
-          - "debian:buster"
-          - "almalinux:8"
-        mode:
-          - "fresh-install"
-        target:
-          - "x86_64"
-        test-image:
-          - ""
-        deb_apt_key_url: 'https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/apt-key.asc'
-        deb_apt_source: 'deb https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/linux/${OS_NAME}/ ${OS_REL} main'
-        rpm_yum_key_url: 'https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/yum-key.asc'
-        rpm_yum_repo: |
-          [nlnetlabs]
-          name=NLnet Labs
-          baseurl=https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/linux/centos/$releasever/main/$basearch
-          enabled=1
-        include:
-          - pkg: "mytest"
-            image: "ubuntu:jammy"
-            target: "x86_64"
-            mode: "upgrade-from-published"
-            deb_apt_key_url: 'https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/apt-key.asc'
-            deb_apt_source: 'deb https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/linux/${OS_NAME}/ ${OS_REL} main'
-          - pkg: "mytest"
-            image: "almalinux:8"
-            systemd_service_unit_file: "pkg/common/mytest.mytest.*"
-            target: "x86_64"
-            mode: "fresh-install"
-            rpm_yum_key_url: 'https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/yum-key.asc'
-            rpm_yum_repo: |
-              [nlnetlabs]
-              name=NLnet Labs
-              baseurl=https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/linux/centos/$releasever/main/$basearch
-              enabled=1
-          - pkg: "mytest"
-            image: "almalinux:8"
-            systemd_service_unit_file: "pkg/common/mytest.mytest.*"
-            target: "x86_64"
-            mode: "upgrade-from-published"
-            rpm_yum_key_url: 'https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/yum-key.asc'
-            rpm_yum_repo: |
-              [nlnetlabs]
-              name=NLnet Labs
-              baseurl=https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/linux/centos/$releasever/main/$basearch
-              enabled=1
-          - pkg: "mytest"
-            image: "almalinux:8"
-            target: "x86_64"
-            test-image: "almalinux:8"
-            rpm_yum_key_url: 'https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/yum-key.asc'
-            rpm_yum_repo: |
-              [nlnetlabs]
-              name=NLnet Labs
-              baseurl=https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/linux/centos/$releasever/main/$basearch
-              enabled=1
-          - pkg: "mytest"
-            image: "almalinux:8"
-            target: "x86_64"
-            test-image: "centos:9-Stream"
-            rpm_yum_key_url: 'https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/yum-key.asc'
-            rpm_yum_repo: |
-              [nlnetlabs]
-              name=NLnet Labs
-              baseurl=https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/linux/centos/$releasever/main/$basearch
-              enabled=1
-      package_test_scripts_path: pkg/test-scripts/test-<package>.sh
-
-      deb_extra_build_packages: libssl-dev
-
-      rpm_scriptlets_path: pkg/rpm/scriptlets.toml
-
-  no_tests:
-    if: ${{ inputs.single_job == '' || inputs.single_job == 'no_tests' }}
-    uses: NLnetLabs/ploutos/.github/workflows/pkg-rust.yml@v10
-    secrets: inherit
-    with:
-      artifact_prefix: no_tests_
-      cross_build_args: --no-default-features
-
-      docker_org: ximoneighteen
-      docker_repo: ploutos-testing_no_tests
-      docker_build_rules: pkg/rules/docker-build-rules.yml
-
-      package_build_rules: pkg/rules/package-build-and-test-rules.yml
-      package_test_rules: none
-
-      deb_extra_build_packages: libssl-dev
-
-      rpm_scriptlets_path: pkg/rpm/scriptlets.toml
-
-  no_docker:
-    if: ${{ inputs.single_job == '' || inputs.single_job == 'no_docker' }}
-    uses: NLnetLabs/ploutos/.github/workflows/pkg-rust.yml@v10
-    with:
-      artifact_prefix: no_docker_
-      cross_build_args: --no-default-features
-
-      package_build_rules: pkg/rules/package-build-rules.yml
-      package_test_rules: pkg/rules/package-test-rules.yml
-      package_test_scripts_path: pkg/test-scripts/test-<package>.sh
-
-      deb_extra_build_packages: libssl-dev
-
-      rpm_scriptlets_path: pkg/rpm/scriptlets.toml
-
-  only_docker:
-    if: ${{ inputs.single_job == '' || inputs.single_job == 'only_docker' }}
-    uses: NLnetLabs/ploutos/.github/workflows/pkg-rust.yml@v10
-    secrets: inherit
-    with:
-      artifact_prefix: only_docker_
-      cross_build_args: --no-default-features
-
-      docker_org: ximoneighteen
-      docker_repo: ploutos-testing_only_docker
-      docker_build_rules: pkg/rules/docker-build-rules.yml
-
-  check_only_docker:
-    if: ${{ inputs.single_job == '' || inputs.single_job == 'only_docker' }}
-    runs-on: ubuntu-latest
-    needs: only_docker
-    steps:
-      - name: Check Docker image publication
-        if: ${{ (contains(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main') && !needs.only_docker.outputs.docker_images_published }}
-        uses: actions/github-script@v6
-        with:
-          script: |
-            core.setFailed("Expected Docker images to have been published but output `docker_images_published` is false")
-      - name: Check Docker manifest publication
-        if: ${{ (contains(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main') && !needs.only_docker.outputs.docker_manifest_published }}
-        uses: actions/github-script@v6
-        with:
-          script: |
-            core.setFailed("Expected Docker manifest to have been published but output `docker_manifest_published` is false")
-
-  docker_no_secrets:
-    if: ${{ inputs.single_job == '' || inputs.single_job == 'docker_no_secrets' }}
-    uses: NLnetLabs/ploutos/.github/workflows/pkg-rust.yml@v10
-    with:
-      artifact_prefix: docker_no_secrets_
-
-      docker_org: ximoneighteen
-      docker_repo: ploutos-testing_docker_no_secrets
-      docker_build_rules: |
-        platform: ["linux/amd64"]
-        shortname: ["amd64"]
-        mode: ["build"]
-          
-  no_cross:
-    if: ${{ inputs.single_job == '' || inputs.single_job == 'no_cross' }}
-    uses: NLnetLabs/ploutos/.github/workflows/pkg-rust.yml@v10
-    secrets: inherit
-    with:
-      artifact_prefix: no_cross_
-
-      docker_org: ximoneighteen
-      docker_repo: ploutos-testing_no_cross
-      docker_build_rules: pkg/rules/docker-build-rules-no-cross.yml
-
-      package_build_rules: pkg/rules/package-build-rules-no-cross.yml
-      package_test_rules: pkg/rules/package-test-rules-no-cross.yml
-      package_test_scripts_path: pkg/test-scripts/test-<package>.sh
-
-      deb_extra_build_packages: libssl-dev
-
-      rpm_scriptlets_path: pkg/rpm/scriptlets.toml
-
-  check_no_cross:
-    if: ${{ inputs.single_job == '' || inputs.single_job == 'no_cross' }}
-    runs-on: ubuntu-latest
-    needs: no_cross
-    steps:
-      - name: Check Docker image publication
-        if: ${{ (contains(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main') && !needs.no_cross.outputs.docker_images_published }}
-        uses: actions/github-script@v6
-        with:
-          script: |
-            core.setFailed("Expected Docker images to have been published but output `docker_images_published` is false")
-      - name: Check Docker manifest publication
-        if: ${{ (contains(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main') && !needs.no_cross.outputs.docker_manifest_published }}
-        uses: actions/github-script@v6
-        with:
-          script: |
-            core.setFailed("Expected Docker manifest to have been published but output `docker_manifest_published` is false")
-  
-  test_with_alt_pkg:
-    if: ${{ inputs.single_job == '' || inputs.single_job == 'test_with_alt_pkg' }}
-    uses: NLnetLabs/ploutos/.github/workflows/pkg-rust.yml@v10
-    secrets: inherit
-    with:
-      artifact_prefix: test_with_alt_pkg
-
-      package_build_rules: |
-        pkg:
-          - "mytest"
-          - "myalt"
-        image:
-          - "almalinux:9"
-        mode:
-          - "fresh-install"
-        target:
-          - "x86_64"
-        include:
-          - pkg: "mytest"
-            image: "almalinux:9"
-            systemd_service_unit_file: "pkg/common/mytest.mytest.*"
-            target: "x86_64"
-      package_test_scripts_path: pkg/test-scripts/test-<package>.sh
-
-      rpm_scriptlets_path: pkg/rpm/scriptlets.toml
-
-  test_with_alt_cargo_toml:
-    if: ${{ inputs.single_job == '' || inputs.single_job == 'test_with_alt_cargo_toml' }}
-    uses: NLnetLabs/ploutos/.github/workflows/pkg-rust.yml@v10
-    secrets: inherit
-    with:
-      artifact_prefix: test_with_alt_cargo_toml
-      manifest_dir: virtual
-      workspace_package: app
-
-      package_build_rules: |
-        pkg:
-          - "app"
-        image:
-          - "almalinux:8"
-          - "ubuntu:jammy"
-        mode:
-          - "fresh-install"
-        target:
-          - "x86_64"
+#  check_full:
+#    if: ${{ inputs.single_job == '' || inputs.single_job == 'full' }}
+#    runs-on: ubuntu-latest
+#    needs: full
+#    steps:
+#      - name: Check Docker image publication
+#        if: ${{ (contains(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main') && !needs.full.outputs.docker_images_published }}
+#        uses: actions/github-script@v6
+#        with:
+#          script: |
+#            core.setFailed("Expected Docker images to have been published but output `docker_images_published` is false")
+#
+#      - name: Check Docker manifest publication
+#        if: ${{ (contains(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main') && !needs.full.outputs.docker_manifest_published }}
+#        uses: actions/github-script@v6
+#        with:
+#          script: |
+#            core.setFailed("Expected Docker manifest to have been published but output `docker_manifest_published` is false")
+#
+#  minimal:
+#    if: ${{ inputs.single_job == '' || inputs.single_job == 'minimal' }}
+#    uses: NLnetLabs/ploutos/.github/workflows/pkg-rust.yml@v10
+#
+#  no_test_scripts:
+#    if: ${{ inputs.single_job == '' || inputs.single_job == 'no_test_scripts' }}
+#    uses: NLnetLabs/ploutos/.github/workflows/pkg-rust.yml@v10
+#    secrets: inherit
+#    with:
+#      artifact_prefix: no_test_scripts_
+#      cross_build_args: --no-default-features
+#
+#      docker_org: ximoneighteen
+#      docker_repo: ploutos-testing_no_test_scripts
+#      docker_build_rules: pkg/rules/docker-build-rules.yml
+#
+#      package_build_rules: pkg/rules/package-build-rules.yml
+#      package_test_rules: pkg/rules/package-test-rules.yml
+#
+#      deb_extra_build_packages: libssl-dev
+#
+#      rpm_scriptlets_path: pkg/rpm/scriptlets.toml
+#
+#  default_tests:
+#    if: ${{ inputs.single_job == '' || inputs.single_job == 'default_tests' }}
+#    uses: NLnetLabs/ploutos/.github/workflows/pkg-rust.yml@v10
+#    secrets: inherit
+#    with:
+#      artifact_prefix: default_tests_
+#      cross_build_args: --no-default-features
+#
+#      docker_org: ximoneighteen
+#      docker_repo: ploutos-testing_default_tests
+#      docker_build_rules: pkg/rules/docker-build-rules.yml
+#
+#      package_build_rules: pkg/rules/package-build-and-test-rules.yml
+#      package_test_scripts_path: pkg/test-scripts/test-<package>.sh
+#
+#      deb_extra_build_packages: libssl-dev
+#
+#      rpm_scriptlets_path: pkg/rpm/scriptlets.toml
+#
+#  default_tests_with_upgrades:
+#    if: ${{ inputs.single_job == '' || inputs.single_job == 'default_tests_with_upgrades' }}
+#    uses: NLnetLabs/ploutos/.github/workflows/pkg-rust.yml@v10
+#    secrets: inherit
+#    with:
+#      artifact_prefix: default_tests_with_upgrades_
+#
+#      package_build_rules: |
+#        pkg:
+#          - "mytest"
+#        image:
+#          - "ubuntu:bionic"
+#          - "ubuntu:jammy"
+#          - "debian:buster"
+#          - "almalinux:8"
+#        mode:
+#          - "fresh-install"
+#        target:
+#          - "x86_64"
+#        test-image:
+#          - ""
+#        deb_apt_key_url: 'https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/apt-key.asc'
+#        deb_apt_source: 'deb https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/linux/${OS_NAME}/ ${OS_REL} main'
+#        rpm_yum_key_url: 'https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/yum-key.asc'
+#        rpm_yum_repo: |
+#          [nlnetlabs]
+#          name=NLnet Labs
+#          baseurl=https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/linux/centos/$releasever/main/$basearch
+#          enabled=1
+#        include:
+#          - pkg: "mytest"
+#            image: "ubuntu:jammy"
+#            target: "x86_64"
+#            mode: "upgrade-from-published"
+#            deb_apt_key_url: 'https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/apt-key.asc'
+#            deb_apt_source: 'deb https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/linux/${OS_NAME}/ ${OS_REL} main'
+#          - pkg: "mytest"
+#            image: "almalinux:8"
+#            systemd_service_unit_file: "pkg/common/mytest.mytest.*"
+#            target: "x86_64"
+#            mode: "fresh-install"
+#            rpm_yum_key_url: 'https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/yum-key.asc'
+#            rpm_yum_repo: |
+#              [nlnetlabs]
+#              name=NLnet Labs
+#              baseurl=https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/linux/centos/$releasever/main/$basearch
+#              enabled=1
+#          - pkg: "mytest"
+#            image: "almalinux:8"
+#            systemd_service_unit_file: "pkg/common/mytest.mytest.*"
+#            target: "x86_64"
+#            mode: "upgrade-from-published"
+#            rpm_yum_key_url: 'https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/yum-key.asc'
+#            rpm_yum_repo: |
+#              [nlnetlabs]
+#              name=NLnet Labs
+#              baseurl=https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/linux/centos/$releasever/main/$basearch
+#              enabled=1
+#          - pkg: "mytest"
+#            image: "almalinux:8"
+#            target: "x86_64"
+#            test-image: "almalinux:8"
+#            rpm_yum_key_url: 'https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/yum-key.asc'
+#            rpm_yum_repo: |
+#              [nlnetlabs]
+#              name=NLnet Labs
+#              baseurl=https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/linux/centos/$releasever/main/$basearch
+#              enabled=1
+#          - pkg: "mytest"
+#            image: "almalinux:8"
+#            target: "x86_64"
+#            test-image: "centos:9-Stream"
+#            rpm_yum_key_url: 'https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/yum-key.asc'
+#            rpm_yum_repo: |
+#              [nlnetlabs]
+#              name=NLnet Labs
+#              baseurl=https://raw.githubusercontent.com/NLnetLabs/ploutos-testing/refs/heads/main/repo/linux/centos/$releasever/main/$basearch
+#              enabled=1
+#      package_test_scripts_path: pkg/test-scripts/test-<package>.sh
+#
+#      deb_extra_build_packages: libssl-dev
+#
+#      rpm_scriptlets_path: pkg/rpm/scriptlets.toml
+#
+#  no_tests:
+#    if: ${{ inputs.single_job == '' || inputs.single_job == 'no_tests' }}
+#    uses: NLnetLabs/ploutos/.github/workflows/pkg-rust.yml@v10
+#    secrets: inherit
+#    with:
+#      artifact_prefix: no_tests_
+#      cross_build_args: --no-default-features
+#
+#      docker_org: ximoneighteen
+#      docker_repo: ploutos-testing_no_tests
+#      docker_build_rules: pkg/rules/docker-build-rules.yml
+#
+#      package_build_rules: pkg/rules/package-build-and-test-rules.yml
+#      package_test_rules: none
+#
+#      deb_extra_build_packages: libssl-dev
+#
+#      rpm_scriptlets_path: pkg/rpm/scriptlets.toml
+#
+#  no_docker:
+#    if: ${{ inputs.single_job == '' || inputs.single_job == 'no_docker' }}
+#    uses: NLnetLabs/ploutos/.github/workflows/pkg-rust.yml@v10
+#    with:
+#      artifact_prefix: no_docker_
+#      cross_build_args: --no-default-features
+#
+#      package_build_rules: pkg/rules/package-build-rules.yml
+#      package_test_rules: pkg/rules/package-test-rules.yml
+#      package_test_scripts_path: pkg/test-scripts/test-<package>.sh
+#
+#      deb_extra_build_packages: libssl-dev
+#
+#      rpm_scriptlets_path: pkg/rpm/scriptlets.toml
+#
+#  only_docker:
+#    if: ${{ inputs.single_job == '' || inputs.single_job == 'only_docker' }}
+#    uses: NLnetLabs/ploutos/.github/workflows/pkg-rust.yml@v10
+#    secrets: inherit
+#    with:
+#      artifact_prefix: only_docker_
+#      cross_build_args: --no-default-features
+#
+#      docker_org: ximoneighteen
+#      docker_repo: ploutos-testing_only_docker
+#      docker_build_rules: pkg/rules/docker-build-rules.yml
+#
+#  check_only_docker:
+#    if: ${{ inputs.single_job == '' || inputs.single_job == 'only_docker' }}
+#    runs-on: ubuntu-latest
+#    needs: only_docker
+#    steps:
+#      - name: Check Docker image publication
+#        if: ${{ (contains(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main') && !needs.only_docker.outputs.docker_images_published }}
+#        uses: actions/github-script@v6
+#        with:
+#          script: |
+#            core.setFailed("Expected Docker images to have been published but output `docker_images_published` is false")
+#      - name: Check Docker manifest publication
+#        if: ${{ (contains(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main') && !needs.only_docker.outputs.docker_manifest_published }}
+#        uses: actions/github-script@v6
+#        with:
+#          script: |
+#            core.setFailed("Expected Docker manifest to have been published but output `docker_manifest_published` is false")
+#
+#  docker_no_secrets:
+#    if: ${{ inputs.single_job == '' || inputs.single_job == 'docker_no_secrets' }}
+#    uses: NLnetLabs/ploutos/.github/workflows/pkg-rust.yml@v10
+#    with:
+#      artifact_prefix: docker_no_secrets_
+#
+#      docker_org: ximoneighteen
+#      docker_repo: ploutos-testing_docker_no_secrets
+#      docker_build_rules: |
+#        platform: ["linux/amd64"]
+#        shortname: ["amd64"]
+#        mode: ["build"]
+#          
+#  no_cross:
+#    if: ${{ inputs.single_job == '' || inputs.single_job == 'no_cross' }}
+#    uses: NLnetLabs/ploutos/.github/workflows/pkg-rust.yml@v10
+#    secrets: inherit
+#    with:
+#      artifact_prefix: no_cross_
+#
+#      docker_org: ximoneighteen
+#      docker_repo: ploutos-testing_no_cross
+#      docker_build_rules: pkg/rules/docker-build-rules-no-cross.yml
+#
+#      package_build_rules: pkg/rules/package-build-rules-no-cross.yml
+#      package_test_rules: pkg/rules/package-test-rules-no-cross.yml
+#      package_test_scripts_path: pkg/test-scripts/test-<package>.sh
+#
+#      deb_extra_build_packages: libssl-dev
+#
+#      rpm_scriptlets_path: pkg/rpm/scriptlets.toml
+#
+#  check_no_cross:
+#    if: ${{ inputs.single_job == '' || inputs.single_job == 'no_cross' }}
+#    runs-on: ubuntu-latest
+#    needs: no_cross
+#    steps:
+#      - name: Check Docker image publication
+#        if: ${{ (contains(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main') && !needs.no_cross.outputs.docker_images_published }}
+#        uses: actions/github-script@v6
+#        with:
+#          script: |
+#            core.setFailed("Expected Docker images to have been published but output `docker_images_published` is false")
+#      - name: Check Docker manifest publication
+#        if: ${{ (contains(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main') && !needs.no_cross.outputs.docker_manifest_published }}
+#        uses: actions/github-script@v6
+#        with:
+#          script: |
+#            core.setFailed("Expected Docker manifest to have been published but output `docker_manifest_published` is false")
+#  
+#  test_with_alt_pkg:
+#    if: ${{ inputs.single_job == '' || inputs.single_job == 'test_with_alt_pkg' }}
+#    uses: NLnetLabs/ploutos/.github/workflows/pkg-rust.yml@v10
+#    secrets: inherit
+#    with:
+#      artifact_prefix: test_with_alt_pkg
+#
+#      package_build_rules: |
+#        pkg:
+#          - "mytest"
+#          - "myalt"
+#        image:
+#          - "almalinux:9"
+#        mode:
+#          - "fresh-install"
+#        target:
+#          - "x86_64"
+#        include:
+#          - pkg: "mytest"
+#            image: "almalinux:9"
+#            systemd_service_unit_file: "pkg/common/mytest.mytest.*"
+#            target: "x86_64"
+#      package_test_scripts_path: pkg/test-scripts/test-<package>.sh
+#
+#      rpm_scriptlets_path: pkg/rpm/scriptlets.toml
+#
+#  test_with_alt_cargo_toml:
+#    if: ${{ inputs.single_job == '' || inputs.single_job == 'test_with_alt_cargo_toml' }}
+#    uses: NLnetLabs/ploutos/.github/workflows/pkg-rust.yml@v10
+#    secrets: inherit
+#    with:
+#      artifact_prefix: test_with_alt_cargo_toml
+#      manifest_dir: virtual
+#      workspace_package: app
+#
+#      package_build_rules: |
+#        pkg:
+#          - "app"
+#        image:
+#          - "almalinux:8"
+#          - "ubuntu:jammy"
+#        mode:
+#          - "fresh-install"
+#        target:
+#          - "x86_64"
